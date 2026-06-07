@@ -26,16 +26,40 @@
                     Detail Buku
                 </h4>
             </div>
-            <div class="card-body">
-                {{-- Judul --}}
-                <h2 class="mb-3">{{ $buku->judul }}</h2>
-                
-                {{-- Badge Kategori --}}
-                <div class="mb-3">
-                    <span class="badge bg-{{ $buku->kategori == 'Programming' ? 'primary' : ($buku->kategori == 'Database' ? 'success' : ($buku->kategori == 'Web Design' ? 'info' : ($buku->kategori == 'Networking' ? 'warning' : 'danger'))) }} fs-6">
-                        <i class="bi bi-tag"></i> {{ $buku->kategori }}
-                    </span>
-                </div>
+          <div class="card-body d-grid gap-2">
+    <a href="{{ route('buku.edit', $buku->id) }}" class="btn btn-warning">
+        <i class="bi bi-pencil"></i> Edit Buku
+    </a>
+
+    @if ($buku->stok > 0)
+        <button class="btn btn-success">
+            <i class="bi bi-cart-plus"></i> Pinjam Buku
+        </button>
+    @else
+        <button class="btn btn-secondary" disabled>
+            <i class="bi bi-x-circle"></i> Stok Habis
+        </button>
+    @endif
+
+    <a href="{{ route('buku.index') }}" class="btn btn-outline-primary">
+        <i class="bi bi-arrow-left"></i> Kembali
+    </a>
+
+    <hr>
+
+    <form action="{{ route('buku.destroy', $buku->id) }}"
+          method="POST"
+          class="delete-form">
+        @csrf
+        @method('DELETE')
+
+        <button type="button"
+                class="btn btn-danger w-100 btn-delete"
+                data-judul="{{ $buku->judul }}">
+            <i class="bi bi-trash"></i> Hapus Buku
+        </button>
+    </form>
+</div>
                 
                 {{-- Informasi Detail --}}
                 <table class="table table-borderless">
@@ -160,10 +184,15 @@
                 
                 <hr>
                 
-                <form action="{{ route('buku.destroy', $buku->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus buku ini?')">
+                <form action="{{ route('buku.destroy', $buku->id) }}"
+                    method="POST"
+                    class="delete-form">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-danger w-100">
+
+                    <button type="button"
+                            class="btn btn-danger w-100 btn-delete"
+                            data-judul="{{ $buku->judul }}">
                         <i class="bi bi-trash"></i> Hapus Buku
                     </button>
                 </form>
@@ -235,4 +264,58 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // SweetAlert Confirmation Delete
+    document.querySelectorAll('.btn-delete').forEach(button => {
+        button.addEventListener('click', function (e) {
+            e.preventDefault();
+
+            const form = this.closest('form');
+            const judul = this.getAttribute('data-judul');
+
+            Swal.fire({
+                title: 'Konfirmasi Hapus',
+                text: `Apakah Anda yakin ingin menghapus buku "${judul}"?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+    });
+
+    // Loading State Semua Form
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function () {
+
+            // Skip form delete
+            if (this.classList.contains('delete-form')) {
+                return;
+            }
+
+            const submitBtn = this.querySelector('button[type="submit"]');
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+
+                submitBtn.innerHTML = `
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Menyimpan...
+                `;
+            }
+        });
+    });
+
+});
+</script>
+@endpush
 @endsection
